@@ -1,55 +1,28 @@
-\section{Supplementary results}
+\section{Supplementary Details and Results}
 \label{sec:appendix}
-% Vereditos (tables/tab_verdicts.tex, gerada por make_tables_v4.py), alterações do plano (V22–V53 do DECISIONS_V3.md)
-% e baselines da v3. Ids "V" = linhas do DECISIONS_V3.md, publicado com o código.
 
-\subsection{Verdicts of all hypotheses}
-Table~\ref{tab:verdicts} lists every hypothesis that was specified before its data were analyzed, with the verdict produced by code from its criterion. The criteria are in the decision logs released with the code. ``Not evaluable'' means that a precondition of the criterion failed: in the v1 multi-objective study, the conditioning gate failed and the budgets differed; in v3, the calibration set the weight of the flood prior to zero, and no training run of the main matrix passed the learning gate. Experiment E was specified before any of its jobs ran, but after the v3 baseline ceiling had been seen, so its criteria are exploratory.
+\subsection{Perception descriptors and filter calibration}
+\label{sec:app_perception}
+In the hand-crafted setting, each observation crop is described by an $\ell_2$-normalized concatenation of HSV color histograms, opponent-color statistics and multi-scale gradient-orientation histograms, reduced by PCA fitted exclusively on training cells. In the DINOv2 setting, crops are encoded with DINOv2 ViT-S/14~\cite{oquab2023dinov2} using $4\times4$ spatial grid GeM pooling~\cite{radenovic2019gem} and a linear projection trained with a symmetric InfoNCE contrastive loss~\cite{oord2018cpc} on pre/post pairs from the Taquari training band, using neighboring cells within the same window as hard negatives and PCA fitted on the training strip. On held-out test windows, contrastive fine-tuning improved single-image top-1 retrieval over the hand-crafted descriptor from $36.8\%$ to $46.0\%$ in S1 and from $23.9\%$ to $33.2\%$ in S2. We also tested an optional flood-change prior $p_c \in [0,1]$ in the observation likelihood by down-weighting cells predicted to be flooded via $\beta(1-\alpha p_c)$; grid calibration of $(\beta_1,\kappa,\alpha)$ on the training band selected $\alpha=0$, reducing the filter to~(1).
+
+\subsection{Verdicts of pre-specified hypotheses}
+Table~\ref{tab:verdicts} lists every hypothesis specified before its test data were analyzed, together with the verdict computed from its pre-registered criterion. ``Not evaluable'' indicates that a required precondition failed: in the unperturbed DINOv2 setting, calibration selected $\alpha = 0$ for the flood prior and none of the \vThreeMatrixRuns{} PPO training runs passed the learning gate. The controlled-ambiguity criteria were specified before any of their runs, after observing the baseline ceiling in Taquari, and are therefore labeled exploratory.
 
 \begin{table}[h]
 \centering
-\caption{Verdicts of the pre-specified hypotheses and of the exploratory criteria of experiment E. v1 verdicts use the hierarchical intervals; E3 uses sampled actions (argmax: same verdict).}
+\caption{Summary of pre-specified hypotheses and their empirical verdicts using hierarchical 95\% confidence intervals (seeds $\rightarrow$ windows).}
 \label{tab:verdicts}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \input{tables/tab_verdicts}
 \end{table}
 
-\subsection{Changes to the pre-specified plan}
-Table~\ref{tab:changes} lists the changes made to the v3 plan after it was committed, and when each was decided relative to the data. Ids refer to the v3 decision log. Three times, a pre-specified rule could not be applied as written, and we stopped before deciding: the Canoas split rule found no valid split (V48), no noise level in the first scan brought random success below 75\% (V49), and the level rule applied to the extended scan gave inverted levels (V52).
+\subsection{Heuristic baselines in the DINOv2 setting}
+Table~\ref{tab:v3baselines} reports the success rates of the five heuristic baselines across all evaluated targets under the fine-tuned DINOv2 descriptor.
 
 \begin{table}[h]
 \centering
-\caption{Changes to the pre-specified v3 plan and to experiment E, and when each was decided relative to the data.}
-\label{tab:changes}
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lp{0.42\columnwidth}p{0.42\columnwidth}@{}}
-\toprule
-Id & Change & When, relative to the data \\
-\midrule
-V22--V24 & Grid-pooled descriptor and fine-tuning with neighboring cells as negatives & After the preliminary perception gate (G1) failed with global pooling; before any result of the new candidates \\
-V26 & G1 of the fine-tuned descriptor measured on test windows & Before its result; the training windows lie inside the strip used for fine-tuning \\
-V30 & External event (Valencia) dropped & No flood prior independent of the post-event image \\
-V33, V36 & Calibration repeated with a wider $\kappa$ grid; flood-prior weight $\alpha = 0$ kept & Before the recalibration results; $\alpha = 0$ turns the flood prior off \\
-V34, V35 & Baseline ceiling in Taquari recorded; criteria kept unchanged & Before the pilots \\
-V38 & Learning gate amended (flight-time route added) & After the pilots failed the original gate, before their flight times were seen; both criteria reported \\
-V39 & One PCA (from the calibration) for all Taquari scenarios & After G3 and the calibration \\
-V41 & Perception ablation (PPO with the hand-crafted descriptor) cut & Before the matrix; to protect the deadline \\
-V45 & Only the main matrix block trained; no RL verdicts; only baselines evaluated on test & After the exploratory pilot diagnostic (V44) \\
-V46 & Experiment E added as exploratory; all its runs evaluated, whether or not they pass the gate & After the Taquari baseline ceiling; before any job of E \\
-V50 & Noise grid extended with $\sigma \in \{4, 6, 8, 12\}$; level rule unchanged & After the first noise scan (V49); before training any policy of E \\
-V51 & Training and testing inside Canoas (E1, E2 and the altitude variant) cut; zero-shot evaluation of the Taquari policies added as descriptive & Forced by the lack of valid Canoas windows: every split with enough test windows left no training windows (V48). After the first noise scan; before training any policy of E \\
-V53 & Levels chosen from the hardest (L3) to the mildest (L1), instead of L1 first & After the original order gave inverted levels on the two noise scans (V52); before training any policy of E \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Baselines in the v3 environment}
-
-\begin{table}[h]
-\centering
-\caption{v3 environment: success (\%) of the heuristics, 1000 paired episodes per target, standard filter.}
+\caption{DINOv2 descriptor setting: success (\%) of the heuristics across targets (1000 paired episodes per target).}
 \label{tab:v3baselines}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}

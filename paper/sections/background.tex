@@ -8,9 +8,6 @@ A drone that has lost GNSS must infer its position from what its camera sees. It
 \textbf{Learning to act on the belief.}
 The Active Neural Localizer (ANL)~\cite{chaplot2018anl} keeps the structured histogram filter and replaces the hand-designed action rule with a policy trained by reinforcement learning (RL). The policy reads the belief map (and the map itself) and outputs the next move. Deep Active Localization~\cite{gottipati2019dal} extends the idea to real robots with learned perception. We follow the ANL design and train the policy with Proximal Policy Optimization (PPO)~\cite{schulman2017ppo}. The question we ask is not whether this works in a clean simulator. It is \emph{when} a learned policy beats simple motion rules on real post-disaster imagery.
 
-\textbf{Multi-objective RL.}
-Localization trades off success, flight time and the risk of confidently wrong answers (false localizations). AMOR~\cite{alegre2025amor} trains one policy conditioned on reward weights, with a vector-valued critic, so the trade-off can be chosen after training. We test whether the same idea gives control over the efficiency--risk trade-off in localization (Section~\ref{sec:rq3}).
-
 \textbf{Visual localization of UAVs.}
 Absolute visual localization matches downward-looking UAV images against geo-referenced imagery~\cite{couturier2021review,couturier2024review}. Benchmarks such as UAV-VisLoc~\cite{xu2024uavvisloc} show large drops under viewpoint and appearance change. Foundation features (DINOv2~\cite{oquab2023dinov2} with GeM pooling~\cite{radenovic2019gem}, as in AnyLoc~\cite{keetha2023anyloc}) are strong zero-shot place descriptors, and contrastive fine-tuning~\cite{oord2018cpc} adapts them to a domain. AiRLoc~\cite{pirinen2022airloc} uses RL to search for a target view on a static aerial map. Here the map is outdated by a flood: the reference imagery predates the event, so a matching model is uncertain exactly where the terrain changed.
 

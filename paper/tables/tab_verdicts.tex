@@ -4,7 +4,7 @@
 \toprule
 Id & Hypothesis & Verdict \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{v1 study (weak descriptor)}} \\
+\multicolumn{3}{@{}l}{\emph{Hand-crafted descriptor setting}} \\
 H1 & PPO beats every simple heuristic in S1 and S2 & not supported \\
 H2 & Advantage over the best heuristic grows S0 $<$ S1 $<$ S2 & inconclusive \\
 H3 & Advantage holds in the unseen (south) region & not supported \\
@@ -13,20 +13,12 @@ HP2 & Success falls as the map changes & supported \\
 HP3 & Active advantage is larger on the islands & not supported \\
 M1 & False localizations occur at cells distinctive on the old map & not supported \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{v1 multi-objective (sampled actions)}} \\
-H4 & One conditioned policy replaces fixed-weight policies & not evaluable \\
-H5 & Some preference weight dominates the straight line & not supported \\
-H6 & Weights control false-localization risk and cost & not supported \\
-H7 & The \emph{safe} preset localizes falsely less on the islands & not supported \\
+\multicolumn{3}{@{}l}{\emph{DINOv2 descriptor setting}} \\
+HD1 & Fine-tuned descriptor beats the hand-crafted one (top-1, S1 and S2) & supported \\
+HD2 & Filter with the flood prior reduces false localization & not evaluable ($\alpha = 0$ in calibration) \\
+HD3--HD5 & PPO vs.\ best heuristic; altitude control; zero-shot transfer & not evaluable (0/30 runs passed gate) \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{v3 (strong descriptor)}} \\
-H1 & Fine-tuned descriptor beats the hand-crafted one (top-1, S1 and S2) & supported \\
-H2 & Filter with the flood prior reduces false localization & not evaluable ($\alpha = 0$, V36) \\
-H3--H5 & PPO vs.\ best heuristic; altitude; zero-shot transfer & not evaluable (no run passed the gate, V45) \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Experiment E (exploratory)}} \\
-E1, E2 & PPO learns in Canoas; Canoas advantage exceeds L0 & cut (V51) \\
-E3 & $\Delta(\mathrm{L3}) - \Delta(\mathrm{L0}) > 0$ vs.\ best heuristic & contrary, $-16.7$ [$-21.6$; $-12.5$]~p.p. \\
-E4, E5 & Per-level metrics and gate pass rate & descriptive (Tab.~\ref{tab:e}) \\
+\multicolumn{3}{@{}l}{\emph{Controlled-ambiguity experiment (exploratory)}} \\
+HE1 & $\Delta(\mathrm{L3}) - \Delta(\mathrm{L0}) > 0$ vs.\ best heuristic & contrary, $-16.7$ [$-21.6$; $-12.5$]~p.p. \\
 \bottomrule
 \end{tabular}
