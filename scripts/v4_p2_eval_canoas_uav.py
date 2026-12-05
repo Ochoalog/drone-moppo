@@ -200,6 +200,7 @@ def main() -> None:
     parser.add_argument("--n-episodes", type=int, default=1000)
     parser.add_argument("--window-cells", type=int, default=40, help="40x40 = 1.0x1.0 km (cabe dentro do ortomosaico UAV)")
     parser.add_argument("--min-window-valid", type=float, default=0.70)
+    parser.add_argument("--only-l3", action="store_true", help="avalia apenas os 5 checkpoints E_synth_L3_ppo_s0..s4 (4/5 aprovados no gate)")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
 
@@ -254,18 +255,21 @@ def main() -> None:
     seeds = [2024 + i for i in range(args.n_episodes)]
     frames = []
 
-    print("4/4 Rodando avaliação pareada (5 heurísticas + 10 seeds PPO zero-shot)...", flush=True)
-    for name in ("random", "greedy_map", "lawnmower", "straight", "straight_150"):
-        env_run = RealisticBatchedEnv(
-            tables_uav,
-            RealisticConfig(window_cells=W, min_window_valid=args.min_window_valid, altitude_actions=(name == "straight_150")),
-            device=args.device,
-        )
-        env_run = run_policy(env_run, BASELINES[name](), seeds)
-        df = _episodes(env_run, name, -1, "canoas_uav", "C1").assign(split="test", mode="—")
-        frames.append(df)
-        succ_t = df.loc[df["success"], "flight_time_s"].mean() if df["success"].any() else float("nan")
-        print(f"  [baseline] {name:14s}: succ={df['success'].mean()*100:5.1f}% | false={df['false_loc'].mean()*100:4.1f}% | time_succ={succ_t:5.1f}s", flush=True)
+    if not args.only_l3:
+        print("4/4 Rodando avaliação pareada (5 heurísticas + 10 seeds PPO L0 + 5 seeds PPO L3)...", flush=True)
+        for name in ("random", "greedy_map", "lawnmower", "straight", "straight_150"):
+            env_run = RealisticBatchedEnv(
+                tables_uav,
+                RealisticConfig(window_cells=W, min_window_valid=args.min_window_valid, altitude_actions=(name == "straight_150")),
+                device=args.device,
+            )
+            env_run = run_policy(env_run, BASELINES[name](), seeds)
+            df = _episodes(env_run, name, -1, "canoas_uav", "C1").assign(split="test", mode="—")
+            frames.append(df)
+            succ_t = df.loc[df["success"], "flight_time_s"].mean() if df["success"].any() else float("nan")
+            print(f"  [baseline] {name:14s}: succ={df['success'].mean()*100:5.1f}% | false={df['false_loc'].mean()*100:4.1f}% | time_succ={succ_t:5.1f}s", flush=True)
+    else:
+        print("4/4 Rodando avaliação pareada apenas dos 5 checkpoints PPO L3 (E_synth_L3_ppo_s0..s4)...", flush=True)
 
     class PaddedAdapter(PolicyAdapter):
         """Envolve a observação WxW em padding central 128x128 para avaliar checkpoints PPO treinados em 128x128."""
@@ -280,29 +284,35 @@ def main() -> None:
             obs["map"] = torch.nn.functional.pad(obs["map"], (p0, p1, p0, p1), value=0.0)
             return obs
 
-    for seed_num in range(10):
-        run_dir = resolve_run_dir(directory, f"mx_A_ppo_s{seed_num}", include_invalid_gate=True)
-        if run_dir is None:
-            continue
-        for mode in ("sampled", "argmax"):
-            env_run = RealisticBatchedEnv(tables_uav, cfg, device=args.device)
-            # Constrói a rede com shape 128x128 (mesmo dos checkpoints de Taquari)
-            dummy_env = RealisticBatchedEnv(
-                tables_uav,
-                RealisticConfig(window_cells=128, min_window_valid=0.05),
-                device=args.device,
-            )
-            net = build_network(dummy_env, PPOTrainConfig(change_prior_input=False), args.device)
-            del dummy_env
-            net.load_state_dict(torch.load(run_dir / "final_model.pt", map_location=args.device))
-            policy = NetworkPolicy(net.eval(), PaddedAdapter(False), deterministic=(mode == "argmax"))
-            env_run = run_policy(env_run, policy, seeds)
-            df = _episodes(env_run, "ppo", seed_num, "canoas_uav", "C1").assign(split="test", mode=mode, run=run_dir.name)
-            frames.append(df)
-        print(f"  [ppo] seed {seed_num}: sampled={frames[-2]['success'].mean()*100:5.1f}% | argmax={frames[-1]['success'].mean()*100:5.1f}%", flush=True)
+    ppo_groups = [("ppo_l3", "E_synth_L3_ppo_s", 5)] if args.only_l3 else [
+        ("ppo", "mx_A_ppo_s", 10),
+        ("ppo_l3", "E_synth_L3_ppo_s", 5),
+    ]
+    for method_name, prefix, n_seeds in ppo_groups:
+        for seed_num in range(n_seeds):
+            run_dir = resolve_run_dir(directory, f"{prefix}{seed_num}", include_invalid_gate=True)
+            if run_dir is None:
+                print(f"  [{method_name}] seed {seed_num}: não encontrado em {directory / 'runs'}", flush=True)
+                continue
+            for mode in ("sampled", "argmax"):
+                env_run = RealisticBatchedEnv(tables_uav, cfg, device=args.device)
+                dummy_env = RealisticBatchedEnv(
+                    tables_uav,
+                    RealisticConfig(window_cells=128, min_window_valid=0.05),
+                    device=args.device,
+                )
+                net = build_network(dummy_env, PPOTrainConfig(change_prior_input=False), args.device)
+                del dummy_env
+                net.load_state_dict(torch.load(run_dir / "final_model.pt", map_location=args.device))
+                policy = NetworkPolicy(net.eval(), PaddedAdapter(False), deterministic=(mode == "argmax"))
+                env_run = run_policy(env_run, policy, seeds)
+                df = _episodes(env_run, method_name, seed_num, "canoas_uav", "C1").assign(split="test", mode=mode, run=run_dir.name)
+                frames.append(df)
+            print(f"  [{method_name}] seed {seed_num} ({run_dir.name}): sampled={frames[-2]['success'].mean()*100:5.1f}% | argmax={frames[-1]['success'].mean()*100:5.1f}%", flush=True)
 
     episodes = pd.concat(frames, ignore_index=True)
-    episodes.to_csv(args.results_dir / "episodes_canoas_uav.csv", index=False)
+    suffix = "_L3" if args.only_l3 else ""
+    episodes.to_csv(args.results_dir / f"episodes_canoas_uav{suffix}.csv", index=False)
 
     summary = episodes.groupby(["method", "mode"]).agg(
         n_episodes=("success", "size"),
@@ -310,7 +320,7 @@ def main() -> None:
         false_loc_pct=("false_loc", lambda s: round(s.mean() * 100, 2)),
         mean_time_s=("flight_time_s", "mean"),
     ).reset_index()
-    summary.to_csv(args.results_dir / "summary_canoas_uav.csv", index=False)
+    summary.to_csv(args.results_dir / f"summary_canoas_uav{suffix}.csv", index=False)
     print("\n=== SUMMARY: CANOAS REAL UAV (CBPMESP) -> MAXAR PRE-FLOOD ===")
     print(summary.to_string(index=False))
     print(f"Concluído em {(time.time() - t0)/60:.1f} min.", flush=True)
