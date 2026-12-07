@@ -32,21 +32,24 @@ Itens marcados **[A CONFIRMAR]** ainda não estão fixados e precisam ser fechad
 
 ## 2. Critérios pré-especificados
 
-### 2.1 Gate de teto (antes de implementar o NBRP)
-- **Cenários:** os 5 do §4.3 da proposta, nos mesmos 1000 episódios pareados (seeds `2024 + i`).
-- **Ponto de troca:** N19 (τ = 0,5 com M = 8; T0 = 8 passos).
-- **Medidas:** para o oracle no ponto de troca, o oracle em t=0 e o controle nulo: sucesso (%) e tempo até localizar nos sucessos. "Melhor rumo" = sucesso sem falsa localização; entre sucessos, o menor tempo.
-- **Espaço em sucesso:** Δ_s = oracle(troca) − controle nulo, por cenário.
-- **Espaço em tempo:** Δ_t = redução relativa da mediana do tempo nos sucessos, oracle(troca) vs. controle nulo.
-- **Regra:**
-  - Plano principal (primário = sucesso) se Δ_s ≥ **5 p.p.** em pelo menos **3 dos 5** cenários.
-  - Senão, Plano B (primário = curva Sucesso × Orçamento) se Δ_t ≥ **20%** em pelo menos **3 dos 5**.
-  - O gate é uma decisão de planejamento, não uma inferência; por isso conta os 5 cenários, incluindo Canoas UAV (N20).
-  - Senão, o NBRP entra só como confirmação: a cobertura sem revisita é o fator dominante (Straight ≈ oracle).
-- **Prior de Canoas:** verificado em 07/12, cobertura de 100% da caixa CBPMESP (N18).
+### 2.1 Gate de teto (antes de implementar o NBRP) — **CONCLUÍDO (07/12/2026): `PLANO_PRINCIPAL`**
+- **Resultado oficial (`scripts/v4_nbrp_oracle_gate.py`, 1000 episódios pareados, GPU T4):**
+  - `taquari_S2_L3`: Straight 89,9% · Null-8 99,8% · Oracle(troca) 100,0% · $\Delta_s = +0{,}20$ p.p. · $\Delta_t = 0{,}0\%$
+  - `poa_ilhas_P1`: Straight 79,1% · Null-8 83,4% · Oracle(troca) 99,3% · **$\Delta_s = +15{,}90$ p.p.** · **$\Delta_t = +24{,}2\%$**
+  - `poa_centro_P1`: Straight 67,9% · Null-8 75,0% · Oracle(troca) 99,7% · **$\Delta_s = +24{,}70$ p.p.** · **$\Delta_t = +27{,}3\%$**
+  - `canoas_sat_C1`: Straight 64,5% · Null-8 70,0% · Oracle(troca) 97,8% · **$\Delta_s = +27{,}80$ p.p.** · **$\Delta_t = +33{,}3\%$**
+  - `canoas_uav_C1`: Straight 35,5% · Null-8 50,8% · Oracle(troca) 87,3% · **$\Delta_s = +36{,}50$ p.p.** · $\Delta_t = +6{,}7\%$
+- **Veredito:** 4/5 cenários com $\Delta_s \ge 5$ p.p. (e 3/5 com $\Delta_t \ge 20\%$) → **`PLANO_PRINCIPAL`** (desfecho primário = sucesso).
 
-### 2.2 Calibração
-H, K, M (do critério J), γ e λ_rev: só a faixa de treino do Taquari (L3/S2); congelados e commitados antes da avaliação de teste. τ, T0 (N19) e ε (N18) já estão fixados e não entram. Grade e regra de escolha: **[A CONFIRMAR antes da calibração]**.
+### 2.2 Calibração (fixada em 07/12/2026, antes de rodar o NBRP)
+- **Conjunto:** faixa de **treino** de `taquari_S2_L3` (200 episódios pareados, `seeds = 50000 + i`, disjuntos dos de teste `2024 + i`).
+- **Parâmetros congelados a priori (N18–N19):** $\tau = 0{,}5$, $M_{\text{trig}} = 8$, $T_0 = 8$ passos, $\varepsilon = 0{,}2$, $\gamma = 0{,}95$.
+- **Grade de calibração (27 configurações):**
+  - $H \in \{4, 6, 8\}$ passos ($200, 300, 400\text{ m}$);
+  - $K \in \{4, 6, 8\}$ passos ($200, 300, 400\text{ m}$);
+  - $M = 8$ picos (fixado igual ao gatilho, com sensibilidade a $M=16$ opcional na análise post-hoc);
+  - $\lambda_{\text{rev}} \in \{0{,}05, 0{,}2, 0{,}8\}$.
+- **Regra de escolha:** maximizar `sucesso − falsa_localização` no treino; empate → menor tempo médio de voo nos sucessos. Os valores escolhidos são congelados em `nbrp_calibration.json` antes de qualquer avaliação em teste.
 
 ### 2.3 Avaliação NBRP vs. Straight (100 m)
 - **Primário:** Δ sucesso nos **4 cenários de satélite** (1–4), Holm (α = 0,05). Um cenário é contado como ganho se o IC 95% da diferença pareada estiver inteiramente > 0 e o p ajustado por Holm for < 0,05. Também exige **não inferioridade em falsas localizações:** limite superior do IC 95% de Δ falsa ≤ **+2 p.p.**
