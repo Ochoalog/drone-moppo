@@ -132,8 +132,10 @@ class NBRPPolicy(StraightPolicy):
         self.rel_hist = torch.zeros((n, env.cfg.max_steps + 2, 2), dtype=torch.int16, device=dev)
         self.hist_len = 1  # t=0 -> (0, 0) já visitado
 
-        # Cache opcional do canal de distintividade (Variante B)
-        dist_np = env.tables.extra_channels.get("distinctiveness")
+        # Cache opcional do canal de distintividade (Variante B; chave "distinct" em pipeline.py)
+        dist_np = env.tables.extra_channels.get("distinct")
+        if dist_np is None:
+            dist_np = env.tables.extra_channels.get("distinctiveness")
         self._distinct = (
             None if dist_np is None else torch.as_tensor(dist_np, dtype=torch.float32, device=dev).reshape(-1)
         )
