@@ -92,15 +92,16 @@ class SwitchPointStraightPolicy(StraightPolicy):
         self.target_dir = np.array(HORIZONTAL_DIRECTIONS[self.target_dir_idx], dtype=np.int64)
 
     def act(self, env: RealisticBatchedEnv) -> torch.Tensor:
-        # Primeiro verifica se algum episódio atingiu o ponto de troca N19
         not_yet = ~self.switched
         if not_yet.any():
             t_cur = env.t.cpu().numpy()
-            mass = top_m_peak_mass(env.belief, m=self.top_m).cpu().numpy()
-            trigger = not_yet & ((mass >= self.tau) | (t_cur >= self.t0))
-            if trigger.any():
-                self.direction[trigger] = self.target_dir
-                self.switched[trigger] = True
+            idx_ny = np.nonzero(not_yet)[0]
+            mass_ny = top_m_peak_mass(env.belief[idx_ny], m=self.top_m).cpu().numpy()
+            trigger_ny = (mass_ny >= self.tau) | (t_cur[idx_ny] >= self.t0)
+            if trigger_ny.any():
+                hit = idx_ny[trigger_ny]
+                self.direction[hit] = self.target_dir
+                self.switched[hit] = True
         return super().act(env)
 
 
@@ -149,38 +150,44 @@ def best_of_8(succ_mat: np.ndarray, time_mat: np.ndarray) -> tuple[np.ndarray, n
 def evaluate_scenario(name: str, tables, cfg: RealisticConfig, seeds: list[int], device: str) -> dict:
     t0 = time.time()
     n = len(seeds)
-    print(f"\n=== Cenário: {name} (W={cfg.window_cells}, min_valid={cfg.min_window_valid}) ===", flush=True)
+    print(f"\n=== Cenário: {name} (W={cfg.window_cells}, min_valid={cfg.min_window_valid}, device={device}) ===", flush=True)
+
+    # Cria o ambiente UMA única vez por cenário (evita 24x cópias de descritores para a GPU!)
+    env = RealisticBatchedEnv(tables, cfg, device=device)
 
     # 1. Straight padrão (k=0) + Controle Nulo (k=0..7, mesmo rumo, 8 sementes de ruído)
     null_succ_mat = np.zeros((8, n), dtype=bool)
     null_time_mat = np.zeros((8, n), dtype=np.float64)
     for k in range(8):
-        env = RealisticBatchedEnv(tables, cfg, device=device)
         s_k, t_k = run_null_control_k(env, seeds, k)
         null_succ_mat[k] = s_k
         null_time_mat[k] = t_k
     straight_succ, straight_time = null_succ_mat[0], null_time_mat[0]
     null_best_succ, null_best_time = best_of_8(null_succ_mat, null_time_mat)
+    print(f"  [1/3 Null-8]       done em {time.time() - t0:.1f}s | Straight={straight_succ.mean()*100:.1f}% | Null-8={null_best_succ.mean()*100:.1f}%", flush=True)
 
     # 2. Oracle no ponto de troca (N4, N19) — ruído fixo (seeds), 8 rumos após troca
+    t1 = time.time()
     sw_succ_mat = np.zeros((8, n), dtype=bool)
     sw_time_mat = np.zeros((8, n), dtype=np.float64)
     for d in range(8):
-        env = RealisticBatchedEnv(tables, cfg, device=device)
         run_policy(env, SwitchPointStraightPolicy(d), seeds)
         sw_succ_mat[d] = env.success.cpu().numpy()
         sw_time_mat[d] = env.flight_time_s.cpu().numpy()
     sw_best_succ, sw_best_time = best_of_8(sw_succ_mat, sw_time_mat)
+    print(f"  [2/3 Oracle-sw]    done em {time.time() - t1:.1f}s | Oracle(switch)={sw_best_succ.mean()*100:.1f}%", flush=True)
 
     # 3. Oracle em t=0 (referência) — ruído fixo (seeds), 8 rumos desde t=0
+    t2 = time.time()
     t0_succ_mat = np.zeros((8, n), dtype=bool)
     t0_time_mat = np.zeros((8, n), dtype=np.float64)
     for d in range(8):
-        env = RealisticBatchedEnv(tables, cfg, device=device)
         run_policy(env, FixedHeadingStraightPolicy(d), seeds)
         t0_succ_mat[d] = env.success.cpu().numpy()
         t0_time_mat[d] = env.flight_time_s.cpu().numpy()
     t0_best_succ, t0_best_time = best_of_8(t0_succ_mat, t0_time_mat)
+    print(f"  [3/3 Oracle-t0]    done em {time.time() - t2:.1f}s | Oracle(t0)={t0_best_succ.mean()*100:.1f}%", flush=True)
+    del env
 
     def med(t_arr, s_arr):
         vals = t_arr[s_arr]
