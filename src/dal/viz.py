@@ -63,4 +63,4 @@ def data_overview(cfg: dict) -> None:
 
 
 if __name__ == "__main__":
-    data_overview(load_config("configs/default.yaml"))
+    data_overview(load_config("configs/handcrafted/default.yaml"))

@@ -487,7 +487,7 @@ def build(cfg: dict, results: Path, run_roots: list[Path], out_md: Path, title_n
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     ap.add_argument("--results", default="results")
     ap.add_argument("--runs", nargs="*", default=["runs/overnight"])
     ap.add_argument("--out", default="REPORT.md")

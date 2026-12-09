@@ -273,7 +273,7 @@ def retrieval_table(cfg: dict, units: list[tuple[str, str]], n_windows_: int = 3
 
 
 def beta_table(cfg: dict, units: list[tuple[str, str]]) -> pd.DataFrame:
-    """beta por (região, cenário, variante), como usado pelo filtro -> results_poa/beta.csv."""
+    """beta por (região, cenário, variante), como usado pelo filtro -> results/handcrafted_poa/beta.csv."""
     p = paths(cfg)["data"] / "beta_recal.json"
     rec = json.loads(p.read_text()) if p.exists() else {}
     rows = []
@@ -449,7 +449,7 @@ def sanity_gate(cfg: dict, episodes: int = 200, workers: int = 8) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs_poa/poa.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/porto_alegre.yaml")
     ap.add_argument("--step", choices=["features", "cache", "units", "gate", "calib", "beta", "eval"], required=True)
     ap.add_argument("--episodes", type=int)
     ap.add_argument("--methods", nargs="*", default=["straight", "lawnmower", "random", "greedy_map", "ppo"])

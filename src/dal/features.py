@@ -205,7 +205,7 @@ def load_descriptors(desc: str, map_date: str, grid: Grid, train_rows: np.ndarra
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     ap.add_argument("--descriptors", nargs="*")
     ap.add_argument("--limit-rows", type=int)
     ap.add_argument("--out", default=str(FEAT))

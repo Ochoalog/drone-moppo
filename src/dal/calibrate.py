@@ -149,7 +149,7 @@ def run(cfg: dict, descriptors: list[str], n_windows: int = 30, kappa_only: bool
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     ap.add_argument("--descriptors", nargs="*", default=["hand", "cnn"])
     ap.add_argument("--windows", type=int, default=30)
     ap.add_argument("--kappa-only", action="store_true", help="reuse retrieval stats / beta_1 from retrieval.csv")

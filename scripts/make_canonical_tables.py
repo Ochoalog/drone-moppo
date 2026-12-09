@@ -7,8 +7,8 @@ n_episodes, seeds, region e scenario.
 
 Tabelas:
 - v1_rq1_taquari.csv: PoC, teste (sul), S0–S2, 1000 episódios pareados (results/episodes_test.csv);
-- v1_rq1_poa.csv: Porto Alegre, P0–P2, variante zero-shot, centro e ilhas, 500 episódios (results_poa/episodes.csv);
-- v1_rq3_mo.csv: MO v1 e referências nos dois modos, Taquari S2, 300 episódios (results_mo_v1fix/), se existir.
+- v1_rq1_poa.csv: Porto Alegre, P0–P2, variante zero-shot, centro e ilhas, 500 episódios (results/handcrafted_poa/episodes.csv);
+- v1_rq3_mo.csv: MO v1 e referências nos dois modos, Taquari S2, 300 episódios (results/multi_objective/), se existir.
 
 Uso: .venv/bin/python scripts/make_canonical_tables.py [--n-boot 2000]
 """
@@ -96,7 +96,7 @@ def taquari_table(n_boot: int) -> pd.DataFrame:
     from dal.env import ScenarioData
 
     source = "results/episodes_test.csv"
-    config = load_config("configs/default.yaml")
+    config = load_config("configs/handcrafted/default.yaml")
     episodes_all = add_derived_columns(pd.read_csv(ROOT / source))
     rows = []
     for scenario, group in episodes_all.groupby("scenario"):
@@ -113,7 +113,7 @@ def taquari_table(n_boot: int) -> pd.DataFrame:
 
 def poa_table(n_boot: int) -> pd.DataFrame:
     """Porto Alegre, variante zero-shot (modelos do Taquari sem retreino)."""
-    source = "results_poa/episodes.csv"
+    source = "results/handcrafted_poa/episodes.csv"
     episodes_all = add_derived_columns(pd.read_csv(ROOT / source))
     episodes_all = episodes_all[episodes_all["variant"] == "zeroshot"]
     rows = []
@@ -129,7 +129,7 @@ def poa_table(n_boot: int) -> pd.DataFrame:
 
 def mo_v1_table(n_boot: int) -> pd.DataFrame | None:
     """MO v1 e referências nos dois modos (Taquari S2), a partir da avaliação v1fix."""
-    source = "results_mo_v1fix/episodes_presets.csv"
+    source = "results/multi_objective/episodes_presets.csv"
     if not (ROOT / source).exists():
         return None
     episodes_all = add_derived_columns(pd.read_csv(ROOT / source))

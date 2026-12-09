@@ -74,7 +74,7 @@ def evaluate_poa_p1(
     (números aleatórios comuns). `include_references=False` pula só a reta, que não é aprendida e
     não depende do modo. `episodes_csv` grava uma linha por episódio (para ICs pareados).
     """
-    cfg_poa = load_config("configs_poa/poa.yaml")
+    cfg_poa = load_config("configs/handcrafted/porto_alegre.yaml")
     net = load_mo_model(mo_model_path, memory=True)
 
     ppo_s2_path = ROOT / "runs/overnight/S2_hand_s0/final_model.zip"

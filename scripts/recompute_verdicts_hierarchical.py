@@ -5,7 +5,7 @@ alterá-las: só as colunas de IC da tabela de testes pareados são trocadas pel
 hierárquico (seeds → janelas). Os vereditos originais são recalculados ao lado, para conferência.
 HP2 e HP3 usam contrastes entre regiões e ficam com o IC original (nota no JSON).
 
-Saída: results_final/stats/{verdicts.json, paired_tests_taquari_*.csv, paired_tests_poa.csv}
+Saída: results/change_analysis/stats/{verdicts.json, paired_tests_taquari_*.csv, paired_tests_poa.csv}
 Uso: .venv/bin/python scripts/recompute_verdicts_hierarchical.py [--n-boot 2000]
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ def taquari_windows(split: str) -> dict[str, np.ndarray]:
     """Janela de cada episódio, por cenário, reconstruída a partir da semente."""
     from dal.env import ScenarioData
 
-    config = load_config("configs/default.yaml")
+    config = load_config("configs/handcrafted/default.yaml")
     out = {}
     for scenario in ("S0", "S1", "S2"):
         data = ScenarioData.load("hand", scenario, config)
@@ -54,7 +54,7 @@ def taquari_tests(episodes: pd.DataFrame, split: str, max_steps: int, n_boot: in
     """Testes pareados originais e a versão com ICs hierárquicos de Δsucesso."""
     original = report.paired_tests(episodes, max_steps, n_boot)
     hierarchical = original.copy()
-    seed0 = int(load_config("configs/default.yaml")["eval"]["seed"])
+    seed0 = int(load_config("configs/handcrafted/default.yaml")["eval"]["seed"])
     windows = taquari_windows(split)
     for index, row in hierarchical.iterrows():
         group = episodes[episodes.scenario == row.scenario]
@@ -68,7 +68,7 @@ def taquari_tests(episodes: pd.DataFrame, split: str, max_steps: int, n_boot: in
 
 def poa_tests(max_steps: int, n_boot: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Testes pareados de Porto Alegre (P1, zero-shot) com ICs hierárquicos de Δsucesso e Δdistância."""
-    episodes = pd.read_csv(ROOT / "results_poa/episodes.csv")
+    episodes = pd.read_csv(ROOT / "results/handcrafted_poa/episodes.csv")
     episodes = episodes[(episodes.scenario == "P1") & (episodes.variant == "zeroshot")]
     original = poa_report.paired_tests(episodes, max_steps, n_boot)
     hierarchical = original.copy()
@@ -88,7 +88,7 @@ def main() -> None:
     parser.add_argument("--n-boot", type=int, default=2000)
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    config = load_config("configs/default.yaml")
+    config = load_config("configs/handcrafted/default.yaml")
     max_steps = int(config["filter"]["max_steps"])
 
     test = pd.read_csv(ROOT / "results/episodes_test.csv")
@@ -101,9 +101,9 @@ def main() -> None:
     original = report.verdicts(summary_test, tests_test, summary_train, tests_train)
     hierarchical = report.verdicts(summary_test, tests_test_h, summary_train, tests_train_h)
 
-    poa_original, poa_hier = poa_tests(int(load_config("configs_poa/poa.yaml")["filter"]["max_steps"]), args.n_boot)
+    poa_original, poa_hier = poa_tests(int(load_config("configs/handcrafted/porto_alegre.yaml")["filter"]["max_steps"]), args.n_boot)
     poa_hier.to_csv(OUT / "paired_tests_poa_P1_hierarchical.csv", index=False)
-    reference = pd.read_csv(ROOT / "results_poa/taquari_reference.csv")
+    reference = pd.read_csv(ROOT / "results/handcrafted_poa/taquari_reference.csv")
     hp1_original, _ = poa_report.verdict_hp1(poa_original, reference)
     hp1_hier, hp1_lines = poa_report.verdict_hp1(poa_hier, reference)
 
@@ -115,7 +115,7 @@ def main() -> None:
         "HP2_HP3": "IC original mantido: contrastes entre regiões com bootstrap independente (ver docstring)",
         "details_hierarchical": {k: v[1] for k, v in hierarchical.items()} | {"HP1": "\n".join(hp1_lines)},
         "recorded_in_reports": json.loads((ROOT / "results/hypotheses.json").read_text())
-        | json.loads((ROOT / "results_poa/hypotheses.json").read_text()),
+        | json.loads((ROOT / "results/handcrafted_poa/hypotheses.json").read_text()),
     }
     (OUT / "verdicts.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
     for key in ("H1", "H2", "H3", "HP1"):

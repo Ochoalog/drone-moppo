@@ -29,7 +29,7 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     ap.add_argument("--descriptors", nargs="*", default=["hand", "cnn"])
     ap.add_argument("--scenarios", nargs="*", default=["S0", "S1", "S2"])
     ap.add_argument("--episodes", type=int, default=200)

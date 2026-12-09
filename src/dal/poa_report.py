@@ -617,7 +617,7 @@ LIMITATIONS = """- **Viewing angle in the Centro**: high-rise buildings lean dif
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs_poa/poa.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/porto_alegre.yaml")
     ap.add_argument("--results")
     ap.add_argument("--out")
     ap.add_argument("--note", default="")

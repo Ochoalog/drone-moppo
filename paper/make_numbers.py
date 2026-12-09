@@ -54,22 +54,22 @@ def taquari_v1(macros: list) -> None:
 
 
 def change_index_v1(macros: list) -> None:
-    source = "results_final/change_index/independent_covariate.csv"
+    source = "results/change_analysis/change_index/independent_covariate.csv"
     table = pd.read_csv(ROOT / source).set_index("method")
     macros += [
         ("vOneRhoColorMin", f"{table.spearman_color_success.min():.2f}", f"{source}: menor Spearman cor × sucesso"),
         ("vOneRhoColorMax", f"{table.spearman_color_success.max():.2f}", f"{source}: maior Spearman cor × sucesso"),
     ]
-    quintiles = pd.read_csv(ROOT / "results_final/change_index/success_by_change_quintile.csv")
+    quintiles = pd.read_csv(ROOT / "results/change_analysis/change_index/success_by_change_quintile.csv")
     taquari = quintiles[quintiles.location == "taquari"].set_index(["method", "quintile"])
     for method, label in (("ppo", "Ppo"), ("straight", "Straight")):
         for q in (1, 5):
             macros.append((f"vOneSuccessQ{'One' if q == 1 else 'Five'}{label}", pct(taquari.loc[(method, q)].success),
-                           f"results_final/change_index/success_by_change_quintile.csv: taquari {method} Q{q}"))
+                           f"results/change_analysis/change_index/success_by_change_quintile.csv: taquari {method} Q{q}"))
 
 
 def mechanism_v1(macros: list) -> None:
-    source = "results_final/mechanism/m1.csv"
+    source = "results/change_analysis/mechanism/m1.csv"
     table = pd.read_csv(ROOT / source)
     row = table[(table.location == "taquari_S2") & (table.measure == "visited_change")
                 & (table.comparison == "a_ppo_false_minus_ppo_success")].iloc[0]
@@ -82,15 +82,15 @@ def mechanism_v1(macros: list) -> None:
 
 
 def mo_appendix(macros: list) -> None:
-    source = "results_mo_v1fix/verdicts_v2.json"
+    source = "results/multi_objective/verdicts_v2.json"
     verdicts = json.loads((ROOT / source).read_text())
-    eum = pd.read_csv(ROOT / "results_mo_v1fix/eum.csv").set_index(["mode", "set"])
+    eum = pd.read_csv(ROOT / "results/multi_objective/eum.csv").set_index(["mode", "set"])
     macros += [
         ("moHFourVerdict", en(verdicts["H4"]["verdict"]), f"{source}: H4"),
         ("moHSixVerdict", en(verdicts["H6"]["verdict"]), f"{source}: H6"),
         ("moHSevenVerdict", en(verdicts["H7"]["verdict"]), f"{source}: H7"),
-        ("moEumSampled", f"{eum.loc[('sampled', 'mo_ppo (3 presets)')].eum:.3f}", "results_mo_v1fix/eum.csv"),
-        ("moEumPocSampled", f"{eum.loc[('sampled', 'ppo_poc (3 seeds)')].eum:.3f}", "results_mo_v1fix/eum.csv"),
+        ("moEumSampled", f"{eum.loc[('sampled', 'mo_ppo (3 presets)')].eum:.3f}", "results/multi_objective/eum.csv"),
+        ("moEumPocSampled", f"{eum.loc[('sampled', 'ppo_poc (3 seeds)')].eum:.3f}", "results/multi_objective/eum.csv"),
     ]
 
 
@@ -114,7 +114,7 @@ def taquari_v1_extra(macros: list) -> None:
 
 def naive_v1(macros: list) -> None:
     """IC do REPORT.md (episódios como independentes) e o Wilcoxon dos passos penalizados, S2, PPO × reta."""
-    source = "results/paired_tests_test.csv"
+    source = "results/handcrafted_taquari/paired_tests_test.csv"
     row = pd.read_csv(ROOT / source).query("scenario == 'S2' and method == 'ppo' and vs == 'straight'").iloc[0]
     macros += [("vOneNaiveDiffLow", pct(row.success_diff_lo), f"{source}: S2 ppo − straight, IC por episódio"),
                ("vOneNaiveDiffHigh", pct(row.success_diff_hi), f"{source}: idem"),
@@ -166,7 +166,7 @@ def experiment_e(macros: list) -> None:
     """Experimento E (V46, V50–V53): curva, E3, Tab. III, gate (E5), escala do ruído e Canoas zero-shot (V51)."""
     import re
 
-    source = "results_v3/E/curve.csv"
+    source = "results/realistic/ambiguity_sweep/curve.csv"
     curve = pd.read_csv(ROOT / source)
     curve["level"] = curve.regime.map(lambda name: re.search(r"L\d", name).group(0))
     for _, row in curve.iterrows():
@@ -185,10 +185,10 @@ def experiment_e(macros: list) -> None:
     best = set(curve.best_heuristic)
     macros.append(("eBestName", "straight line at 150~m" if best == {"straight_150"} else "/".join(sorted(best)),
                    f"{source}: melhor heurística no treino, todos os níveis"))
-    levels = json.loads((ROOT / "results_v3/E/noise_levels.json").read_text())["levels"]
+    levels = json.loads((ROOT / "results/realistic/ambiguity_sweep/noise_levels.json").read_text())["levels"]
     for level, info in levels.items():
-        macros.append((f"eSigma{E_LEVELS[level]}", f"{info['sigma']:g}", "results_v3/E/noise_levels.json"))
-    scans = pd.concat([pd.read_csv(ROOT / f"results_v3/E/{n}/scan.csv") for n in ("scan_noise_A", "scan_noise_A_ext")])
+        macros.append((f"eSigma{E_LEVELS[level]}", f"{info['sigma']:g}", "results/realistic/ambiguity_sweep/noise_levels.json"))
+    scans = pd.concat([pd.read_csv(ROOT / f"results/realistic/ambiguity_sweep/{n}/scan.csv") for n in ("scan_noise_A", "scan_noise_A_ext")])
     scans = scans.set_index("sigma")
     lowest = scans.loc[scans.index.min()]
     macros += [("eTopOneLowSigma", pct(lowest.top1_100m), "scan_noise_A: top-1 a 100 m, menor σ"),
@@ -198,41 +198,41 @@ def experiment_e(macros: list) -> None:
                ("eMaxSigmaScanThree", f"{scans.loc[3.0].random_success * 100:.1f}",
                 "scan_noise_A: aleatória no treino em σ = 3"),
                ("eNSigmas", str(len(scans)), "scan_noise_A + _ext: número de σ")]
-    verdicts = json.loads((ROOT / "results_v3/E/verdicts_E.json").read_text())
+    verdicts = json.loads((ROOT / "results/realistic/ambiguity_sweep/verdicts.json").read_text())
     for key, suffix in (("E3", ""), ("E3_argmax", "Argmax")):
         e3 = verdicts[key]
-        macros += [(f"eThree{suffix}", signed(e3["estimate"]), f"results_v3/E/verdicts_E.json: {key}"),
+        macros += [(f"eThree{suffix}", signed(e3["estimate"]), f"results/realistic/ambiguity_sweep/verdicts.json: {key}"),
                    (f"eThree{suffix}Low", signed(e3["low"]), "idem, IC"),
                    (f"eThree{suffix}High", signed(e3["high"]), "idem, IC"),
                    (f"eThree{suffix}Verdict", en(e3["verdict"]), "idem, veredito")]
-    table = pd.read_csv(ROOT / "results_v3/E/table3.csv")
+    table = pd.read_csv(ROOT / "results/realistic/ambiguity_sweep/table3.csv")
     table["level"] = table.regime.map(lambda name: re.search(r"L\d", name).group(0))
     names = {"random": "Rand", "straight_150": "Best", "ppo@sampled": "Ppo", "ppo@argmax": "PpoArgmax"}
     for _, row in table[table.method.isin(names)].iterrows():
         tag, name = E_LEVELS[row.level], names[row.method]
-        macros += [(f"eSucc{name}{tag}", pct(row.success), f"results_v3/E/table3.csv: {row.regime} {row.method}"),
+        macros += [(f"eSucc{name}{tag}", pct(row.success), f"results/realistic/ambiguity_sweep/table3.csv: {row.regime} {row.method}"),
                    (f"eFalseLoc{name}{tag}", pct(row.false_loc), "idem, localização falsa"),
                    (f"eTime{name}{tag}", f"{row.flight_time_success_s:.0f}", "idem, tempo de voo nos sucessos (s)")]
     # Heurísticas a 100 m por nível (a PPO do E voa a 100 m; a melhor heurística, a 150 m).
     evals = {"L0": "E_eval_taquari_L0", "L1": "E_eval_synth_L1", "L2": "E_eval_synth_L2", "L3": "E_eval_synth_L3"}
     for level, job in evals.items():
-        summary = pd.read_csv(ROOT / f"results_v3/E/{job}/summary.csv")
+        summary = pd.read_csv(ROOT / f"results/realistic/ambiguity_sweep/{job}/summary.csv")
         test = summary[(summary.split == "test") & (summary["mode"] == "—")].set_index("method")
         for method, name in (("straight", "Straight"), ("lawnmower", "Lawnmower"), ("greedy_map", "Greedy")):
             macros.append((f"eSucc{name}{E_LEVELS[level]}", pct(test.loc[method].success),
-                           f"results_v3/E/{job}/summary.csv: teste, {method}"))
+                           f"results/realistic/ambiguity_sweep/{job}/summary.csv: teste, {method}"))
     # Matriz v3 (V44/V45): aprovadas no gate entre as 30 execuções mx_A.
-    runs = sorted((ROOT / "results_v3/E").glob("mx_A_*/DONE.json"))
+    runs = sorted((ROOT / "results/realistic/ambiguity_sweep").glob("mx_A_*/DONE.json"))
     gates = [json.loads(path.read_text())["metrics"]["gate"] for path in runs]
-    macros += [("vThreeMatrixRuns", str(len(gates)), "results_v3/E/mx_A_*/DONE.json"),
+    macros += [("vThreeMatrixRuns", str(len(gates)), "results/realistic/ambiguity_sweep/mx_A_*/DONE.json"),
                ("vThreeMatrixPassed", str(sum(bool(g["passed"]) for g in gates)), "idem, gate (original ou emendado)"),
                ("vThreeMatrixAdvMin", signed(min(g["advantage"] for g in gates)), "idem, menor vantagem no gate"),
                ("vThreeMatrixAdvMax", signed(max(g["advantage"] for g in gates)), "idem, maior vantagem no gate")]
-    diag = pd.read_csv(ROOT / "results_v3/E/diag_canoas_split/split_diagnostic.csv")
+    diag = pd.read_csv(ROOT / "results/realistic/ambiguity_sweep/diag_canoas_split/split_diagnostic.csv")
     whole = diag[(diag.side == "all") & (diag.min_valid == 0.7)].n_windows.iloc[0]
-    macros.append(("eCanoasWindows", str(int(whole)), "results_v3/E/diag_canoas_split/split_diagnostic.csv: limiar 0,7"))
+    macros.append(("eCanoasWindows", str(int(whole)), "results/realistic/ambiguity_sweep/diag_canoas_split/split_diagnostic.csv: limiar 0,7"))
     # Canoas zero-shot (V51, descritivo).
-    source = "results_v3/E/canoas_zeroshot.csv"
+    source = "results/realistic/ambiguity_sweep/canoas_zeroshot.csv"
     zs = pd.read_csv(ROOT / source)
     labels = {"random": "Random", "greedy_map": "Greedy", "lawnmower": "Lawnmower", "straight": "Straight",
               "straight_150": "AltStraight"}  # sem "High" no fim: colidiria com o limite superior do IC

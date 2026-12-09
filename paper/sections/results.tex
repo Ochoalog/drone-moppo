@@ -39,7 +39,7 @@ Greedy information gain, which predicts observations from the outdated map, is t
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig2_v4.pdf}
+\includegraphics[width=\columnwidth]{figures/fig2_difficulty.pdf}
 \caption{What makes localization hard. (a) Study v1: success by map--observation change quintile in the Taquari test band (95\% CI). (b) v3 environment: success of the heuristics on the test sets, sites sorted by the success of random motion.}
 \label{fig:hard}
 \end{figure}
@@ -71,7 +71,7 @@ We had planned to train and test the policy inside Canoas, the hardest real site
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig3_E.pdf}
+\includegraphics[width=\columnwidth]{figures/fig3_ambiguity_sweep.pdf}
 \caption{Experiment E (exploratory). Advantage of the PPO policy (sampled actions, five seeds per noise level; ten at L0) in success over random motion and over the best heuristic chosen on training windows (straight line at 150~m), with hierarchical 95\% CIs (seeds $\rightarrow$ windows). Levels are labeled with the noise scale and the success of random motion on training windows. Numbers on top: runs that passed the learning gate.}
 \label{fig:e}
 \end{figure}

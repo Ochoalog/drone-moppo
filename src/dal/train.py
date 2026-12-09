@@ -113,7 +113,7 @@ def train(cfg: dict, out_root: Path) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     ap.add_argument("--scenario")
     ap.add_argument("--descriptor")
     ap.add_argument("--seed", type=int)

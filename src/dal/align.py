@@ -97,7 +97,7 @@ def load_offsets() -> dict[str, tuple[float, float]]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     run(load_config(ap.parse_args().config))
 
 

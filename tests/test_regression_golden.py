@@ -98,7 +98,7 @@ def test_golden_taquari_s2_baselines():
     """Mesmo teste nos dados reais do Taquari (S2, região de teste)."""
     from dal.env import ScenarioData
 
-    config = load_config("configs/default.yaml")
+    config = load_config("configs/handcrafted/default.yaml")
     data = ScenarioData.load("hand", "S2", config)
     episode = Episode(data, config["filter"], "test", config["data"]["cell_m"])
     frame = run_baselines(episode, config, ("straight", "lawnmower", "greedy_map"))
@@ -113,7 +113,7 @@ def test_golden_moppo_policy(deterministic: bool):
     from dal.mo_env import make_mo_env
     from dal.mo_eval import load_mo_model, run_episode
 
-    config = load_config("configs_mo/default.yaml")
+    config = load_config("configs/multi_objective/default.yaml")
     env = make_mo_env("hand", "S2", config, split="test", memory=True)
     net = load_mo_model(MO_MODEL_PATH, memory=True)
     rows = []

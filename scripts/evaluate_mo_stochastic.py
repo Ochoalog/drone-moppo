@@ -6,7 +6,7 @@ A política foi treinada estocástica, então a avaliação amostrada é a mais 
 
 Os episódios usam os mesmos seeds (2024 + i) da avaliação original. Assim, os resultados
 continuam pareados com a linha reta e com os PPOs da PoC, que são reaproveitados do
-summary_test.csv original. A saída fica em results_mo/stochastic/ e não sobrescreve nada.
+summary_test.csv original. A saída fica em results/multi_objective/stochastic/ e não sobrescreve nada.
 
 Uso:
     nohup .venv/bin/python scripts/evaluate_mo_stochastic.py --workers 8 > runs_mo/stochastic_eval.log 2>&1 &
@@ -147,10 +147,10 @@ def write_metrics_and_figures(summary: pd.DataFrame, reference: pd.DataFrame, ou
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", default="configs_mo/default.yaml")
+    parser.add_argument("--config", default="configs/multi_objective/default.yaml")
     parser.add_argument("--episodes", type=int, default=300)
     parser.add_argument("--workers", type=int, default=os.cpu_count() or 4)
-    parser.add_argument("--out", default="results_mo/stochastic")
+    parser.add_argument("--out", default="results/multi_objective/stochastic")
     parser.add_argument("--limit-tasks", type=int, help="Só para teste rápido do script")
     args = parser.parse_args()
 

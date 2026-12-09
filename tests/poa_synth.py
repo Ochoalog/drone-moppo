@@ -8,7 +8,7 @@ from dal.config import load_config
 
 
 def synth_cfg(tmp):
-    cfg = load_config("configs_poa/poa.yaml")
+    cfg = load_config("configs/handcrafted/porto_alegre.yaml")
     cfg["paths"].update(data=str(tmp / "data_poa"), results=str(tmp / "results_poa"), runs=str(tmp / "runs_poa"),
                         report=str(tmp / "REPORT_POA.md"), taquari_data=str(tmp / "tq"))
     cfg["data"]["aoi"] = dict(lon0=-51.29, lon1=-51.25, lat0=-30.0, lat1=-29.97)

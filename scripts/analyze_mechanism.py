@@ -2,11 +2,11 @@
 
 Etapas:
 1. `change`: índice de mudança por episódio no Taquari (S1, S2; teste sul) a partir dos episódios
-   já avaliados, e quintis de sucesso nos dois locais → results_final/change_index/.
+   já avaliados, e quintis de sucesso nos dois locais → results/change_analysis/change_index/.
 2. `replay`: reexecuta PPO-S2 (seeds 0–2) e reta em argmax nos mesmos episódios (Taquari S2 e
    POA P1 zero-shot, ilhas e centro), registrando distintividade e mudança das células visitadas.
-   Confere que cada episódio reproduz o CSV gravado → results_final/mechanism/visits.csv.
-3. `verdict`: bootstrap por janela (e seeds) e veredito do M1 → results_final/mechanism/m1.csv.
+   Confere que cada episódio reproduz o CSV gravado → results/change_analysis/mechanism/visits.csv.
+3. `verdict`: bootstrap por janela (e seeds) e veredito do M1 → results/change_analysis/mechanism/m1.csv.
 
 Uso: .venv/bin/python scripts/analyze_mechanism.py {change,replay,verdict} [--workers 8]
 """
@@ -40,7 +40,7 @@ def taquari_change_per_episode() -> pd.DataFrame:
     from dal.env import ScenarioData
     from dal.poa import change_index
 
-    config = load_config("configs/default.yaml")
+    config = load_config("configs/handcrafted/default.yaml")
     episodes = pd.read_csv(ROOT / "results/episodes_test.csv")
     rows = []
     for scenario in ("S1", "S2"):
@@ -79,7 +79,7 @@ def run_change_stage() -> None:
     out.mkdir(parents=True, exist_ok=True)
     taquari = taquari_change_per_episode()
     taquari.to_csv(out / "taquari_episodes.csv", index=False)
-    poa = pd.read_csv(ROOT / "results_poa/episodes.csv")
+    poa = pd.read_csv(ROOT / "results/handcrafted_poa/episodes.csv")
     poa = poa[poa["variant"] == "zeroshot"]
     table = pd.concat([quintile_table(taquari, "taquari", ["scenario", "episode"]),
                        quintile_table(poa, "porto_alegre", ["scenario", "region", "episode"])], ignore_index=True)
@@ -128,7 +128,7 @@ def run_covariate_stage() -> None:
     from dal.data import load_date, valid_mask
     from dal.grid import Grid
 
-    config = load_config("configs/default.yaml")
+    config = load_config("configs/handcrafted/default.yaml")
     grid = Grid.from_aoi(**config["data"]["aoi"], cell=config["data"]["cell_m"])
     offsets = load_offsets()
     post = load_date("post")
@@ -171,12 +171,12 @@ def _location_setup(location: str):
         from dal.env import ScenarioData
         from dal.poa import change_index
 
-        config = load_config("configs/default.yaml")
+        config = load_config("configs/handcrafted/default.yaml")
         data = ScenarioData.load("hand", "S2", config)
         return config, data, data.distinct, change_index(data.map_desc, data.obs_desc)
     from dal.poa import beta_for, region_covariates, region_data
 
-    config = load_config("configs_poa/poa.yaml")
+    config = load_config("configs/handcrafted/porto_alegre.yaml")
     region = location.split("_", 1)[1]
     data = region_data(config, region, "P1", beta_for(config, region, "P1", "zeroshot"), "S2")
     return config, data, data.distinct, region_covariates(config, region, "P1")["change"]
@@ -217,7 +217,7 @@ def check_reproduction(visits: pd.DataFrame) -> pd.DataFrame:
     """Compara sucesso, localização falsa e passos com os CSVs gravados; devolve as divergências."""
     taquari = pd.read_csv(ROOT / "results/episodes_test.csv")
     taquari = taquari[(taquari.scenario == "S2") & taquari.method.isin(["ppo", "straight"])].assign(location="taquari_S2")
-    poa = pd.read_csv(ROOT / "results_poa/episodes.csv")
+    poa = pd.read_csv(ROOT / "results/handcrafted_poa/episodes.csv")
     poa = poa[(poa.scenario == "P1") & (poa.variant == "zeroshot") & poa.method.isin(["ppo_S2", "straight"])]
     poa = poa.assign(location="poa_" + poa.region, method=poa.method.replace({"ppo_S2": "ppo"}))
     recorded = pd.concat([taquari, poa])[["location", "method", "model_seed", "episode", "success", "false_loc", "steps"]]

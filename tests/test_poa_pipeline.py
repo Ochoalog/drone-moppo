@@ -98,7 +98,7 @@ def test_real_taquari_pca_file_matches_recomputation():
     from dal.config import load_config, paths
     from dal.poa import load_taquari_pca, taquari_pca_params
 
-    cfg = load_config("configs_poa/poa.yaml")
+    cfg = load_config("configs/handcrafted/porto_alegre.yaml")
     if not (paths(cfg)["data"] / "taquari_pca_hand_pre_mar23.npz").exists():
         pytest.skip("data_poa not prepared")
     for date in cfg["taquari_models"].values():

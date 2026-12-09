@@ -1,142 +1,104 @@
-# drone_active_loc: localização global ativa de drone com RL em mapas desatualizados
+# Active Localization for Post-Flood UAVs (RL Final Project)
 
-PoC para o projeto final de Aprendizado por Reforço (UFRGS). Um drone sem GNSS compara a imagem nadir
-da câmera com uma ortoimagem de referência, mantendo um filtro de histograma sobre uma janela de
-64 × 64 células de 50 m (3,2 km). Uma política escolhe para onde voar para reduzir a incerteza.
-Comparamos PPO, uma heurística gulosa por ganho de informação e baselines (reta, zigue-zague,
-aleatório) em três cenários de mapa: S0 = mesmo dia, S1 = mapa de mar/2023 limpo, S2 = out/2023
-com lama e nuvens. Observações sempre de mai/2024, após a enchente.
+This repository contains the complete code, configurations, versioned experimental results, reproducibility scripts, Google Colab notebook, and paper sources for our Reinforcement Learning study on **GNSS-denied active visual localization for UAVs over post-flood terrain** (Rio Grande do Sul, Brazil — May 2024 floods).
 
-Decisões e desvios da especificação: [`DECISIONS.md`](DECISIONS.md). Resultados: [`REPORT.md`](REPORT.md) (gerado).
+> **Materials & Videos:** Compiled PDF, trajectory videos (Taquari and Porto Alegre), and data links are available in the [Google Drive folder](https://drive.google.com/drive/folders/1y9CzRhfPvnAhOAU3VMk45fPU-kOLHR1o).
 
-## Instalação
+---
+
+## Research Summary
+
+A UAV flies without GNSS over a flooded region carrying only an **outdated pre-flood satellite map** and a downward-looking camera. At each step, a **Bayesian histogram filter** updates a belief map $b_t$ over candidate locations, and a **policy** $\pi(a_t \mid b_t)$ chooses the next movement.
+
+We evaluate **when learning an active localization policy (PPO / MOPPO) actually pays off** compared to simple heuristics (*Straight*, *Straight 150 m*, *Lawnmower*, *Greedy information gain*, *Random*):
+
+1. **Hand-crafted perception (50 m grid — Taquari & Porto Alegre):** Under weak hand-crafted descriptors, PPO beats simple heuristics in Taquari S2 (post-flood) and transfers zero-shot to Porto Alegre, though hierarchical confidence intervals (seeds $\to$ windows) show that episode-level CIs overstate precision.
+2. **Multi-Objective PPO (MOPPO — Negative Result):** Preference-conditioned MOPPO fails its conditioning gate under our training budget and does not improve expected utility (EUM) over standard PPO.
+3. **Realistic perception (25 m grid, multi-altitude — DINOv2 + InfoNCE fine-tuning):** With a strong fine-tuned visual descriptor, Taquari hits a **ceiling** (random motion already succeeds in >93% of test episodes), so 0/30 PPO runs pass the learning gate.
+4. **Controlled-ambiguity sweep ($L_0 \to L_3$) & zero-shot Canoas:** Injecting controlled Gaussian noise $\sigma$ into observation descriptors (never into the map) reveals a key finding: as ambiguity grows, **PPO learns to beat random motion** (+10.3 p.p. at $L_3$, 5/5 runs pass the gate), **but the simple straight-line heuristic at 150 m gains even more** (99.6% at $L_3$). Real ambiguity in Canoas (zero-shot) exhibits the same pattern.
+
+---
+
+## Repository Structure
+
+```text
+.
+├── colab/
+│   ├── active_localization_complete.ipynb   # Complete self-contained Colab notebook (setup → PPO → paper figures)
+│   ├── jobs.csv                             # Complete registry of GPU experiment jobs
+│   ├── specs/                               # Crop specification metadata & hashes
+│   └── README.md                            # Colab execution guide
+├── configs/
+│   ├── handcrafted/                         # 50 m grid configs (Taquari S1/S2 & Porto Alegre)
+│   ├── multi_objective/                     # MOPPO configs (default & stochastic evaluation)
+│   └── realistic/                           # 25 m multi-altitude DINOv2 + PPO + ambiguity sweep configs
+├── docs/
+│   └── README.md                            # Glossary of scenarios, metrics, and experimental protocol
+├── paper/
+│   ├── main.tex                             # Paper entry point (IEEEtran; content ready for template migration)
+│   ├── sections/                            # Paper sections (abstract through appendix)
+│   ├── numbers.tex                          # Auto-generated LaTeX macros (262 numbers — never edited by hand)
+│   ├── tables/                              # Versioned CSVs and auto-generated LaTeX tables
+│   ├── figures/                             # Auto-generated PDF/PNG figures (Fig. 1, Fig. 2, Fig. 3)
+│   ├── make_figures.py                      # One-command reproduction of all macros, tables, and figures
+│   ├── make_numbers.py                      # Generates paper/numbers.tex from versioned results/
+│   ├── make_tables.py                       # Generates all LaTeX tables in paper/tables/
+│   └── README.md                            # Paper build & verification guide
+├── results/
+│   ├── handcrafted_taquari/                 # 50 m Taquari paired tests & saved trajectories
+│   ├── handcrafted_poa/                     # 50 m Porto Alegre zero-shot evaluation
+│   ├── change_analysis/                     # Map–observation change index & false-localization mechanism
+│   ├── multi_objective/                     # MOPPO stochastic verdicts & EUM
+│   └── realistic/                           # 25 m DINOv2 retrieval, calibration, baselines & ambiguity sweep
+├── scripts/                                 # Descriptive analysis, parity check, and verdict scripts (see scripts/README.md)
+├── src/dal/
+│   ├── *.py                                 # Hand-crafted 50 m simulator, POA & MOPPO modules
+│   ├── evaluation/statistics.py             # Hierarchical bootstrap (seeds → windows) & Holm correction
+│   └── realistic/                           # 25 m multi-altitude simulator, DINOv2, InfoNCE, batched GPU PPO
+└── tests/                                   # Unit and integration test suite (pytest)
+```
+
+---
+
+## Quick Start
+
+### 1. Environment Installation
+
 ```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch torchvision
-uv pip install --python .venv/bin/python -e .        # versões exatas em requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --no-deps -e .
+pip install numpy scipy pandas matplotlib pyyaml pillow gymnasium torch rasterio pyproj pyarrow timm pytest
 ```
-Os scripts fazem `unset PYTHONPATH`, porque o shell desta máquina exporta caminhos do ROS que quebram o pytest/numpy.
 
-## Pipeline
-| etapa | comando | tempo medido (CPU i7-10510U) |
-|---|---|---|
-| dados + descritores + calibração | `bash scripts/prepare_data.sh` | download 35 s; descritores ~66 min ("hand" e "cnn" em paralelo); calibração ~10 min |
-| testes | `.venv/bin/pytest -q` | 5 s |
-| gate de sanidade | `.venv/bin/python scripts/sanity_check.py` | ~8 min |
-| smoke (treino 20k + avaliação + relatório) | `bash scripts/smoke.sh` | ~100 s |
-| execução noturna | `nohup bash scripts/run_overnight.sh > runs/overnight_$(date +%F).log 2>&1 &` | ~6,5 h estimadas |
+> **Note for Google Colab (Python 3.13):** Installing with `--no-deps -e .` avoids the upstream `rliable` / NumPy 2 conflict. See [`colab/active_localization_complete.ipynb`](colab/active_localization_complete.ipynb).
 
-Módulos (`src/dal/`):
-- `data.py`: leitura de janelas COG por `/vsicurl/` nos overviews, máscaras de validade/nuvem;
-- `align.py`: correlação de fase em gradientes;
-- `grid.py`: grade de 50 m e divisão norte/sul;
-- `features.py`: recortes e descritores "hand"/"cnn";
-- `calibrate.py`: retrieval, β₁ e temperamento κ;
-- `filter.py`: filtro de histograma;
-- `baselines.py`: baselines;
-- `env.py`: simulador e ambiente gymnasium;
-- `train.py`: PPO do SB3 com CNN própria;
-- `evaluate.py`: avaliação pareada;
-- `report.py`: estatística, figuras e `REPORT.md`;
-- `viz.py`: figura dos dados.
+### 2. Reproduce Every Number, Table, and Figure in the Paper
 
-Configs em `configs/{default,smoke,overnight}.yaml`.
-
-## Acompanhar a execução noturna
 ```bash
-tail -f runs/overnight_*.log                      # progresso: uma linha por execução de treino / etapa
-tail -n 3 runs/overnight/S1_hand_s0/progress.csv  # métricas SB3 da execução corrente (CSV)
-.venv/bin/tensorboard --logdir runs/overnight     # curvas no TensorBoard
-ls runs/overnight/*/final_model.zip               # execuções concluídas
-```
-- O script é **retomável**: rodá-lo de novo pula as execuções com `final_model.zip`. Uma execução que falhar fica registrada no log e não interrompe as demais.
-- Ordem: seed 0 de S0/S1/S2, depois seed 1 e seed 2.
-- No fim, a avaliação pareada no **teste (sul)** usa 1000 episódios × método × cenário, e há também uma avaliação no norte (300 episódios, para H3).
-
-**Onde saem os resultados:**
-- `results/episodes_test.csv` e `results/episodes_train.csv` (um episódio por linha);
-- `results/summary_*.csv`, `results/paired_tests_test.csv` e `results/hypotheses.json`;
-- figuras em `results/figs/`;
-- `REPORT.md` regenerado na raiz.
-
-Para regenerar só o relatório: `.venv/bin/python -m dal.report --config configs/overnight.yaml`.
-
-## Validação final (§7), saída resumida
-
-Executada em 2026-10-28, antes de iniciar a execução noturna.
-
-**1. `pytest -q`**
-```
-36 passed in 4.73s        (inclui os 9 testes @pytest.mark.data, que rodam com data/ presente)
+PYTHONPATH=src python paper/make_figures.py
 ```
 
-**2. `bash scripts/smoke.sh`**
-```
-[smoke] descriptor: hand
-[train] {'name': 'S0_hand_s0', 'seconds': 77.3, 'timesteps': 20480, 'fps': 264.8}
-checkpoints: runs/smoke/S0_hand_s0/checkpoints/ppo_{2000..20000}_steps.zip; progress.csv + monitor.csv + TensorBoard
-[eval] 300 episodes -> results/smoke/episodes_test.csv ; 150 episodes -> results/smoke/episodes_train.csv
-[report] wrote REPORT.md
-total_seconds=100   (limite: 600)
-```
-Também executei um ensaio completo do `run_overnight.sh` com 4k passos (9 treinos → avaliação de teste/treino → relatório), seguido de uma segunda chamada para conferir que a retomada pula os modelos prontos. Os artefatos do ensaio foram apagados.
+This single command regenerates:
+- `paper/numbers.tex` (all **262** LaTeX macros cited in the manuscript)
+- `paper/tables/tab2_v1.tex`, `tab3_e.tex`, `tab_v3_baselines.tex`, `tab_verdicts.tex`
+- `paper/figures/fig1_overview.pdf`, `fig2_difficulty.pdf`, `fig3_ambiguity_sweep.pdf`
 
-**3. `python scripts/sanity_check.py`** (treino, 200 episódios por célula; taxa de sucesso)
-```
-method               greedy  lawnmower  random  straight
-descriptor scenario
-cnn        S0         1.000      0.995   0.995     0.995
-           S1         0.800      0.830   0.655     0.900
-           S2         0.555      0.590   0.545     0.630
-hand       S0         1.000      1.000   1.000     1.000
-           S1         0.900      0.960   0.860     0.980
-           S2         0.565      0.645   0.500     0.730
-GATE PASSED; best descriptor: hand
-  hand: S0 greedy 1.000 (>= 0.6), lawnmower 1.000 (>= 0.4) -> pass; mean greedy S0-S2 0.822
-  cnn:  S0 greedy 1.000 (>= 0.6), lawnmower 0.995 (>= 0.4) -> pass; mean greedy S0-S2 0.785
-```
+### 3. Run the Test Suite
 
-**4. Revisão do `REPORT.md` e das figuras**
-- O relatório do smoke tem as seções de dados, retrieval, gate, teste, treino, curvas e hipóteses. Os números do PPO não significam nada (20k passos) e o relatório diz isso.
-- `data_overview.png`: as três datas alinhadas, nuvens de out/2023 marcadas e linha de divisão norte/sul.
-- `trajectories_*.png`: conferida também com episódios não triviais de S2 (do gate). A crença concentra ao longo do tempo, as trajetórias ficam dentro da janela e a localização falsa aparece rotulada.
-- Curvas de sucesso × passos e curva de treino com eixos e legendas corretos.
-
-Observações que valem para o artigo:
-1. **S0 é degenerado**: todos os métodos localizam em 1 passo, então serve só como controle.
-2. A **gulosa** tem muita localização falsa em S2 (27,5% no treino), porque persegue reduções de entropia vindas de casamentos espúrios. A reta é a baseline mais forte em S1/S2.
-3. A ResNet18 pré-treinada casa pior entre datas do que o descritor "hand" (top-1 em S1: 10% vs 41%).
-
-## Testes Porto Alegre
-
-Bateria de testes *zero-shot* dos modelos do Taquari em Porto Alegre (ilhas do Delta do Jacuí e Centro, enchente de
-maio/2024), na branch `poa-tests`. Relatório: [`REPORT_POA.md`](REPORT_POA.md); decisões: [`DECISIONS_POA.md`](DECISIONS_POA.md).
-Tudo fica em `configs_poa/`, `data_poa/`, `results_poa/` e `runs_poa/`; os arquivos do Taquari só são lidos
-(manifesto `../checkpoints/taquari_2026-10-28.sha256`).
-
-- Smoke: `bash scripts/smoke_poa.sh` (~70 s).
-- Execução completa (retomável, sem treino):
-  `nohup systemd-inhibit --what=sleep:idle bash scripts/run_poa_overnight.sh > runs_poa/poa_$(date +%F).log 2>&1 &`
-- Acompanhar: `tail -f runs_poa/poa_*.log` (linhas `[poa-eval] k/N tasks`); `ps aux | grep dal.poa`.
-- Resultados: `results_poa/episodes.csv`, `summary.csv`, `paired_tests.csv`, `change_quintiles*.csv`,
-  `water_*.csv`, `region_contrast_P1.csv`, `hypotheses.json`, `traj/`, `figs/` e o `REPORT_POA.md` regenerado no fim.
-
-## Política multiobjetivo (à la AMOR)
-
-Extensão com política condicionada em pesos treinada com MOPPO (AMOR, Alegre et al., SIGGRAPH 2025) e memória curta de ações (ANL, Chaplot et al., ICLR 2018), na branch `amor-mo`.
-Relatório: [`REPORT_MO.md`](REPORT_MO.md); decisões: [`DECISIONS_MO.md`](DECISIONS_MO.md).
-Saídas exclusivas em `configs_mo/`, `results_mo/`, `runs_mo/`, `src/dal/mo_*.py`, `scripts/*_mo*.sh` e `tests/test_mo_*.py`.
-
-### Acompanhar a execução noturna
 ```bash
-tail -f runs_mo/mo_*.log                               # log geral com progresso, rollouts e gates
-tail -n 5 runs_mo/moppo_S2_hand_s0/progress.csv        # métricas de treino (FPS, perdas, entropia)
-ps aux | grep mo_pipeline                              # verificar processo em execução
-ls -lh runs_mo/*/final_model.pt                        # modelos concluídos
-ls -lh results_mo/figs/                                # figuras da fronteira de Pareto e adaptação
-cat REPORT_MO.md                                       # relatório consolidado com vereditos H4-H7
+PYTHONPATH=src pytest -q
 ```
-- **Retomável:** O script pula modelos que já possuem `final_model.pt` com timesteps completos.
-- **Gates automatizados:** Avaliados aos 25% de treino e registrados no log e em `runs_mo/moppo_S2_hand_s0/gate_check_25pct.json`.
-- **Integridade:** Ao final, os manifestos de Taquari e Porto Alegre são verificados automaticamente via sha256sum.
 
+---
+
+## Glossary of Paper Terms
+
+| Paper Term | Meaning |
+|---|---|
+| **Taquari S1 / S2** | 3.2 × 3.2 km windows over Vale do Taquari (RS). **S1**: pre-flood map vs. pre-flood observation. **S2**: pre-flood map (Oct 2023) vs. post-flood observation (May 2024). |
+| **Porto Alegre P1 (Center / Islands)** | Zero-shot transfer regions in Porto Alegre under May 2024 post-flood imagery. |
+| **Canoas C1** | Post-flood urban/flooded test region in Canoas (RS), used for realistic baselines and zero-shot ambiguity evaluation. |
+| **Learning Gate** | Pre-specified check at 25% of PPO training verifying that the policy outperforms random motion on training windows before full evaluation. |
+| **Ambiguity Levels ($L_0 \to L_3$)** | Controlled Gaussian observation noise scales ($\sigma = 0$ at $L_0$, increasing monotonically across $L_1, L_2, L_3$) selected strictly on training windows to sweep perception difficulty. |
+| **Hierarchical Bootstrap** | Resampling over seeds $\to$ spatial windows (never assuming episodes on the same window are independent) for 95% confidence intervals. |

@@ -223,7 +223,7 @@ def load_masks() -> dict[str, np.ndarray]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     ap.add_argument("--step", choices=["download", "masks", "stats", "all"], default="all")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()

@@ -3,7 +3,7 @@ from dal.config import DATA, RESULTS, ROOT, RUNS, default_config, load_config, p
 
 
 def test_poa_paths_are_separate():
-    cfg = load_config("configs_poa/poa.yaml")
+    cfg = load_config("configs/handcrafted/porto_alegre.yaml")
     p = paths(cfg)
     assert p["data"] == ROOT / "data_poa" and p["results"] == ROOT / "results_poa" and p["runs"] == ROOT / "runs_poa"
     for k in ("data", "results", "runs"):
@@ -12,7 +12,7 @@ def test_poa_paths_are_separate():
 
 
 def test_poa_sources_and_scenarios_replace_taquari():
-    cfg = load_config("configs_poa/poa.yaml")
+    cfg = load_config("configs/handcrafted/porto_alegre.yaml")
     assert set(cfg["data"]["sources"]) == {"poa_post", "poa_pre_feb24", "poa_pre_dec22"}
     assert set(cfg["scenarios"]) == {"P0", "P1", "P2"}
     assert cfg["env"]["descriptor"] == "hand"

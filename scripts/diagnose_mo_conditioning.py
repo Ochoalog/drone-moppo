@@ -106,7 +106,7 @@ def summarize_objective_scales(returns: pd.DataFrame) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", default="configs_mo/default.yaml")
+    parser.add_argument("--config", default="configs/multi_objective/default.yaml")
     parser.add_argument("--model", default="runs_mo/moppo_S2_hand_s0/final_model.pt")
     parser.add_argument("--no-memory", action="store_true")
     parser.add_argument("--episodes", type=int, default=100)

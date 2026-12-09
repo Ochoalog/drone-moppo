@@ -58,7 +58,7 @@ def _run_poc_models() -> list[dict]:
     from dal.env import Episode, ScenarioData
     from dal.evaluate import PPOPolicy
 
-    config = load_config(REPO_ROOT / "configs" / "default.yaml")
+    config = load_config(REPO_ROOT / "configs" / "handcrafted" / "default.yaml")
     rows = []
     for scenario in ("S0", "S1", "S2"):
         data = ScenarioData.load("hand", scenario, config)

@@ -45,8 +45,8 @@ def load_config(path: str | Path, overrides: dict | None = None) -> dict[str, An
 
 
 def default_config() -> dict[str, Any]:
-    """Config padrão da PoC do Taquari (configs/default.yaml)."""
-    return load_config(ROOT / "configs" / "default.yaml")
+    """Config padrão da PoC do Taquari (configs/handcrafted/default.yaml)."""
+    return load_config(ROOT / "configs" / "handcrafted" / "default.yaml")
 
 
 def paths(cfg: dict) -> dict[str, Path]:

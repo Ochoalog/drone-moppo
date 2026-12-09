@@ -357,7 +357,7 @@ def fig_mask_check(cfg: dict, date: str, box_lonlat: tuple[float, float, float, 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs_poa/poa.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/porto_alegre.yaml")
     ap.add_argument("--step", choices=["download", "masks", "align", "gate", "figs", "all"], default="all")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()

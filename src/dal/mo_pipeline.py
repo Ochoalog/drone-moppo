@@ -80,7 +80,7 @@ def run_pipeline(
     out_root: Path | None = None,
 ):
     t_start = time.time()
-    cfg = load_config("configs_mo/default.yaml")
+    cfg = load_config("configs/multi_objective/default.yaml")
     runs_mo = ROOT / "runs_mo"
     results_mo = ROOT / "results_mo"
     figs_dir = results_mo / "figs"

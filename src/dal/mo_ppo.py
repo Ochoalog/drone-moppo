@@ -744,7 +744,7 @@ def train_moppo(
 # ============================================================================
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     ap.add_argument("--scenario", default="S2")
     ap.add_argument("--descriptor", default="hand")
     ap.add_argument("--seed", type=int, default=0)

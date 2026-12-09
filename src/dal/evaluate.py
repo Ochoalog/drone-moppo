@@ -140,7 +140,7 @@ def evaluate(cfg: dict, scenarios: list[str], methods: list[str], run_root: Path
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--config", default="configs/handcrafted/default.yaml")
     ap.add_argument("--scenarios", nargs="*", default=["S0", "S1", "S2"])
     ap.add_argument("--methods", nargs="*", default=["straight", "lawnmower", "random", "greedy", "greedy_map", "ppo"])
     ap.add_argument("--runs", help="root folder with trained runs (default runs/<config name>)")
